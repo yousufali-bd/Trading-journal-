@@ -75,7 +75,7 @@ nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max
 <label><span data-t="Date|তারিখ"></span><input name="date" type="date" required></label>
 <label><span data-t="Market|বাজার"></span><select name="market"><option value="forex" data-t="Forex|ফরেক্স"></option><option value="futures" data-t="Crypto futures|ক্রিপ্টো ফিউচার"></option><option value="crypto" data-t="Crypto|ক্রিপ্টো"></option><option value="stock" data-t="Stocks|শেয়ার"></option></select></label>
 <label><span data-t="Symbol|সিম্বল"></span><input name="symbol" required maxlength="20"></label>
-<div class="wide" id="chips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+<details class="wide" id="pick"><summary data-t="Choose a symbol ▾|সিম্বল বাছুন ▾" style="cursor:pointer;list-style:none;padding:8px;border:1px solid var(--line);border-radius:14px"></summary><div id="chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div></details>
 <label><span data-t="Side|ধরন"></span><select name="side"><option value="1" data-t="Buy (long)|বাই (লং)"></option><option value="-1" data-t="Sell (short)|সেল (শর্ট)"></option></select></label>
 <label><span data-t="Quantity / lots|পরিমাণ / লট"></span><input name="qty" type="number" step="any" min="0" required></label>
 <label id="ll"><span data-t="Leverage (x)|লিভারেজ (x)"></span><input name="lev" type="number" step="any" min="1" value="10" required></label>
@@ -96,7 +96,7 @@ nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max
 
 <section id="v3" hidden>
 <form id="c" class="box two">
-<label><span data-t="Instrument|কীসের ট্রেড"></span><select name="kind"><option value="forex" data-t="Forex lots|ফরেক্স লট"></option><option value="gold" data-t="Gold lots|গোল্ড লট"></option><option value="futures" data-t="Crypto futures|ক্রিপ্টো ফিউচার"></option></select></label>
+<label><span data-t="Instrument|কীসের ট্রেড"></span><select name="kind"><option value="forex" data-t="Forex lots|ফরেক্স লট"></option><option value="gold" data-t="Gold / silver lots|গোল্ড / সিলভার লট"></option><option value="futures" data-t="Crypto futures|ক্রিপ্টো ফিউচার"></option></select></label>
 <label><span data-t="Symbol|সিম্বল"></span><select name="sym"></select></label>
 <label class="wide"><span data-t="Side|ধরন"></span><select name="dir"><option value="1" data-t="Long (buy)|লং (বাই)"></option><option value="-1" data-t="Short (sell)|শর্ট (সেল)"></option></select></label>
 <label><span data-t="Account balance|অ্যাকাউন্ট ব্যালেন্স"></span><input name="bal" type="number" step="any" min="0"></label>
@@ -196,7 +196,7 @@ ${fut(t)}<div class="mute">${esc([t.setup,t.mood&&T(t.mood)].filter(Boolean).joi
 }
 function calc(){
  const n=k=>+c[k].value,bal=n("bal"),entry=n("entry"),sl=n("sl"),tp=n("tp"),d=Math.abs(entry-sl),risk=bal*n("risk")/100,kind=c.kind.value;
- if(c.sym.dataset.k!==kind){c.sym.dataset.k=kind;c.sym.innerHTML=(kind==="forex"?FX:kind==="gold"?["XAUUSD"]:COINS.map(x=>x+"USDT")).map(x=>`<option>${x}</option>`).join("")}
+ if(c.sym.dataset.k!==kind){c.sym.dataset.k=kind;c.sym.innerHTML=(kind==="forex"?FX.filter(x=>!x.startsWith("XA")):kind==="gold"?["XAUUSD","XAGUSD"]:COINS.map(x=>x+"USDT")).map(x=>`<option>${x}</option>`).join("")}
  const u=kind==="forex"&&c.sym.value.startsWith("USD");
  if(!(bal>0&&risk>0)){$("out").innerHTML=`<div class="mute">${T("Enter balance (USD) and risk % to start.|শুরু করতে ব্যালেন্স (USD) আর ঝুঁকি % দিন।")}</div>`;return}
  const row=(k,v,x="")=>`<div class="top"><span class="mute">${T(k)}</span><b class="${x}">${v}</b></div>`;
@@ -205,7 +205,7 @@ function calc(){
  if(badSl)h+=`<div class="down">${dir>0?T("For a long, stop loss must be below entry.|লং ট্রেডে স্টপ লস এন্ট্রি দামের নিচে হতে হবে।"):T("For a short, stop loss must be above entry.|শর্ট ট্রেডে স্টপ লস এন্ট্রি দামের উপরে হতে হবে।")}</div>`;
  if(badTp)h+=`<div class="down">${T("Take profit is on the wrong side of entry.|টেক প্রফিট এন্ট্রি দামের ভুল পাশে আছে।")}</div>`;
  if(entry>0&&sl>0&&d&&!badSl){
-  const m=kind==="forex"?(u?100000/sl:100000):kind==="gold"?100:1,size=risk/d/m,value=u?size*100000:size*m*entry;
+  const m=kind==="forex"?(u?100000/sl:100000):kind==="gold"?(c.sym.value==="XAGUSD"?5000:100):1,size=risk/d/m,value=u?size*100000:size*m*entry;
   h+=row("Position size (lots; coins for futures)|পজিশন সাইজ (লট; ফিউচারে কয়েন)",size.toFixed(4))+row("Position value|পজিশনের মূল্য","$"+value.toFixed(2))+row("Margin needed|মার্জিন লাগবে","$"+(value/(n("lev")||1)).toFixed(2));
   if(tp>0&&!badTp){const rr=Math.abs(tp-entry)/d;h+=row("Risk : Reward|রিস্ক : রিওয়ার্ড","1 : "+rr.toFixed(2))+row("Profit at target|টার্গেটে লাভ","$"+(risk*rr*(u?sl/tp:1)).toFixed(2),"up")+row("Win rate to break even|লস এড়াতে দরকারি জয়ের হার",(100/(1+rr)).toFixed(1)+"%")}
  }
@@ -246,10 +246,10 @@ function render(){
  stats();list();account();calc();
 }
 function show(i){for(let n=0;n<4;n++)$("v"+n).hidden=n!=i;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==i));scrollTo(0,0)}
-const FX="EURUSD USDJPY GBPUSD AUDUSD USDCAD USDCHF".split(" "),COINS="BTC ETH BNB XRP SOL TRX DOGE HYPE ADA LINK".split(" ");
-function sync(){const m=f.market.value,on=m==="futures";$("ll").hidden=!on;f.lev.disabled=!on;
+const FX="XAUUSD XAGUSD EURUSD USDJPY GBPUSD".split(" "),COINS="BTC ETH ZEC BNB SOL LTC LINK AVAX INJ ETC ENS AR KSM CAKE XRP SUI".split(" ");
+function sync(){const m=f.market.value,on=m==="futures";$("ll").hidden=!on;f.lev.disabled=!on;$("pick").open=false;$("pick").hidden=m==="stock";
  $("chips").innerHTML=(m==="forex"?FX:m==="stock"?[]:COINS).map(x=>`<button type="button" style="width:auto;padding:3px 12px">${x}</button>`).join("")}
-$("chips").onclick=e=>{const b=e.target.closest("button");if(b)f.symbol.value=b.textContent};
+$("chips").onclick=e=>{const b=e.target.closest("button");if(b){f.symbol.value=b.textContent;$("pick").open=false}};
 function reset(){editing=null;f.reset();f.date.value=today();$("err").textContent="";sync()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 $("lang").onclick=()=>{en=!en;put("tj-lang",en?"en":"bn");render()};
